@@ -55,7 +55,7 @@ final class IntlMoneyParser implements MoneyParser
             $decimal        = Number::roundMoneyValue($decimal, $subunit, $fractionDigits);
 
             if ($fractionDigits > $subunit) {
-                $decimal = substr($decimal, 0, $decimalPosition + $subunit);
+                $decimal = substr($decimal, 0, $subunit - $fractionDigits);
             } elseif ($fractionDigits < $subunit) {
                 $decimal .= str_pad('', $subunit - $fractionDigits, '0');
             }
