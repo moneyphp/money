@@ -358,11 +358,7 @@ final class Money implements JsonSerializable
             $remainder     = self::$calculator::subtract($remainder, $share);
         }
 
-        while (true) {
-            if (self::$calculator::compare($remainder, '0') <= 0) {
-                return $results;
-            }
-
+        while (self::$calculator::compare($remainder, '0') > 0) {
             $index = array_key_first($fractions);
 
             foreach ($fractions as $key => $fraction) {
@@ -377,6 +373,8 @@ final class Money implements JsonSerializable
             $remainder       = self::$calculator::subtract($remainder, '1');
             unset($fractions[$index]);
         }
+
+        return $results;
     }
 
     /**
