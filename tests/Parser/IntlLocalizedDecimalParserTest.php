@@ -97,6 +97,42 @@ final class IntlLocalizedDecimalParserTest extends TestCase
     }
 
     /**
+     * When rounding the fraction up carries all the way into a new leading digit
+     * (e.g. 9.9 -> 10), the extra fraction digits must still be trimmed from the
+     * end of the value, not from a position based on the pre-rounding decimal point.
+     *
+     * @phpstan-param non-empty-string $string
+     *
+     * @dataProvider roundingCarryExamples
+     * @test
+     */
+    public function it_keeps_the_carry_when_rounding_adds_a_leading_digit(string $string, string $currencyCode, string $expected): void
+    {
+        $formatter = new NumberFormatter('en_US', NumberFormatter::DECIMAL);
+
+        $parser = new IntlLocalizedDecimalParser($formatter, new ISOCurrencies());
+        $money  = $parser->parse($string, new Currency($currencyCode));
+
+        self::assertSame($expected, $money->getAmount());
+    }
+
+    /**
+     * @phpstan-return non-empty-list<array{non-empty-string, non-empty-string, non-empty-string}>
+     */
+    public static function roundingCarryExamples(): array
+    {
+        return [
+            // JPY has 0 fraction digits, so a single fraction digit is already too many.
+            ['9.9', 'JPY', '10'],
+            ['99.9', 'JPY', '100'],
+            ['-9.9', 'JPY', '-10'],
+            // USD has 2 fraction digits, so three are too many.
+            ['9.999', 'USD', '1000'],
+            ['99.999', 'USD', '10000'],
+        ];
+    }
+
+    /**
      * @test
      */
     public function it_does_not_support_invalid_decimal(): void

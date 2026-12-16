@@ -103,6 +103,26 @@ final class IntlMoneyParserTest extends TestCase
     }
 
     /**
+     * When rounding the fraction up carries into a new leading digit (e.g. 9.999 -> 10.00),
+     * the surplus fraction digits must be trimmed from the end of the value rather than from
+     * a position derived from the pre-rounding decimal point.
+     *
+     * @test
+     */
+    public function it_keeps_the_carry_when_rounding_adds_a_leading_digit(): void
+    {
+        $formatter = new NumberFormatter('en_US', NumberFormatter::CURRENCY);
+        $formatter->setPattern('¤#,##0.00;-¤#,##0.00');
+        $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, 3);
+
+        $parser = new IntlMoneyParser($formatter, new ISOCurrencies());
+
+        self::assertSame('1000', $parser->parse('$9.999')->getAmount());
+        self::assertSame('10000', $parser->parse('$99.999')->getAmount());
+        self::assertSame('-1000', $parser->parse('-$9.999')->getAmount());
+    }
+
+    /**
      * TODO: investigate why this test fails with segmentation fault.
      *
      * @group segmentation
