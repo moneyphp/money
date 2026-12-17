@@ -94,7 +94,7 @@ final class IntlMoneyFormatterTest extends TestCase
         $currencies = $this->createMock(Currencies::class);
 
         $currencies->method('subunitFor')
-            ->with(self::callback(static fn (Currency $givenCurrency): bool => 'INR' === $givenCurrency->getCode()))
+            ->with(self::callback(static fn (Currency $givenCurrency): bool => $givenCurrency->getCode() === 'INR'))
             ->willReturn(2);
 
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
