@@ -36,6 +36,27 @@ correct subunit for the specific currency, you should also provide the specific 
     echo $moneyFormatter->format($money); // outputs $1.00
 
 
+The locale also controls digit grouping, which differs between regions for
+the same currency. Indian amounts are grouped as lakh/crore — the first
+group has three digits, the following groups two — so formatting INR with
+an ``en_IN`` locale gives the grouping Indian users expect:
+
+.. code-block:: php
+
+    $money = new Money(10000000, new Currency('INR'));
+
+    $formatter = new IntlMoneyFormatter(
+        new \NumberFormatter('en_IN', \NumberFormatter::CURRENCY),
+        new ISOCurrencies()
+    );
+
+    echo $formatter->format($money); // outputs ₹1,00,000.00
+
+The same amount formatted with an ``en_US`` NumberFormatter would render
+as ₹100,000.00 — Western grouping. Choose the locale for the audience
+reading the amount, not only for the currency being formatted.
+
+
 Intl Localized Decimal Formatter
 --------------------------------
 
