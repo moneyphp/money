@@ -294,11 +294,16 @@ final class Number
     public static function roundMoneyValue(string $moneyValue, int $targetDigits, int $havingDigits): string
     {
         $valueLength = strlen($moneyValue);
-        $shouldRound = $targetDigits < $havingDigits && $valueLength - $havingDigits + $targetDigits > 0;
+        $shouldRound = $targetDigits < $havingDigits && $valueLength - $havingDigits + $targetDigits >= 0;
 
         if ($shouldRound && $moneyValue[$valueLength - $havingDigits + $targetDigits] >= 5) {
             $position = $valueLength - $havingDigits + $targetDigits;
             $addend   = 1;
+
+            if ($position === 0) {
+                // there is no digit before the rounding position (e.g. ".7" with no fraction digits kept)
+                $moneyValue = '1' . $moneyValue;
+            }
 
             while ($position > 0) {
                 // @phpstan-ignore possiblyImpure.methodCall (no idea what it thinks this)

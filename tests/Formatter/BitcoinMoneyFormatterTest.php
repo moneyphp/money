@@ -57,6 +57,8 @@ final class BitcoinMoneyFormatterTest extends TestCase
             [100099500000, "\xC9\x831001.00", 2],
             [999999600000, "\xC9\x8310000.00", 2],
             [100, "\xC9\x830.00", 2],
+            [50000000, "\xC9\x831", 0],
+            [995000, "\xC9\x830.01", 2],
         ];
     }
 }
