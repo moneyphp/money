@@ -83,4 +83,21 @@ final class IntlMoneyFormatterTest extends TestCase
             [5055, 'USD', 2, '$51', NumberFormatter::CURRENCY, true, 0],
         ];
     }
+
+    /** @test */
+    public function itFormatsIndianRupeesWithIndianDigitGrouping(): void
+    {
+        $money = new Money(10000000, new Currency('INR'));
+
+        $numberFormatter = new NumberFormatter('en_IN', NumberFormatter::CURRENCY);
+
+        $currencies = $this->createMock(Currencies::class);
+
+        $currencies->method('subunitFor')
+            ->with(self::callback(static fn (Currency $givenCurrency): bool => $givenCurrency->getCode() === 'INR'))
+            ->willReturn(2);
+
+        $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
+        self::assertSame('₹1,00,000.00', $moneyFormatter->format($money));
+    }
 }
