@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Money\Calculator;
 
+use GMP;
 use InvalidArgumentException as CoreInvalidArgumentException;
 use Money\Calculator;
 use Money\Exception\InvalidArgumentException;
@@ -18,9 +19,11 @@ use function gmp_init;
 use function gmp_mod;
 use function gmp_mul;
 use function gmp_neg;
+use function gmp_sign;
 use function gmp_strval;
 use function gmp_sub;
 use function ltrim;
+use function max;
 use function str_pad;
 use function str_replace;
 use function strlen;
@@ -43,22 +46,11 @@ final class GmpCalculator implements Calculator
     /** @phpstan-pure */
     public static function compare(string $a, string $b): int
     {
-        $aNum = Number::fromString($a);
-        $bNum = Number::fromString($b);
+        $aNum  = Number::fromString($a);
+        $bNum  = Number::fromString($b);
+        $scale = max(strlen($aNum->getFractionalPart()), strlen($bNum->getFractionalPart()));
 
-        if ($aNum->isDecimal() || $bNum->isDecimal()) {
-            $integersCompared = gmp_cmp($aNum->getIntegerPart(), $bNum->getIntegerPart());
-            if ($integersCompared !== 0) {
-                return $integersCompared;
-            }
-
-            $aNumFractional = $aNum->getFractionalPart() === '' ? '0' : $aNum->getFractionalPart();
-            $bNumFractional = $bNum->getFractionalPart() === '' ? '0' : $bNum->getFractionalPart();
-
-            return gmp_cmp($aNumFractional, $bNumFractional);
-        }
-
-        return gmp_cmp($a, $b);
+        return gmp_cmp(self::scaledInteger($aNum, $scale), self::scaledInteger($bNum, $scale));
     }
 
     /** @phpstan-pure */
@@ -150,6 +142,13 @@ final class GmpCalculator implements Calculator
             return gmp_strval($integer);
         }
 
+        $quotient = gmp_strval($integer);
+
+        // A quotient between -1 and 0 has an integer part of 0, which carries no sign
+        if ($quotient === '0' && gmp_sign($remainder) !== gmp_sign(gmp_init((string) $divisor))) {
+            $quotient = '-0';
+        }
+
         $divisionOfRemainder = gmp_strval(
             gmp_div_q(
                 gmp_mul($remainder, gmp_init('1' . str_pad('', self::SCALE, '0'))),
@@ -162,7 +161,7 @@ final class GmpCalculator implements Calculator
             $divisionOfRemainder = substr($divisionOfRemainder, 1);
         }
 
-        return gmp_strval($integer) . '.' . str_pad($divisionOfRemainder, self::SCALE, '0', STR_PAD_LEFT);
+        return $quotient . '.' . str_pad($divisionOfRemainder, self::SCALE, '0', STR_PAD_LEFT);
     }
 
     /** @phpstan-pure */
@@ -329,5 +328,18 @@ final class GmpCalculator implements Calculator
         }
 
         return gmp_strval($remainder);
+    }
+
+    /**
+     * The number times 10^$scale, so numbers with different fractional parts compare as integers.
+     *
+     * @phpstan-pure
+     */
+    private static function scaledInteger(Number $number, int $scale): GMP
+    {
+        $digits = ltrim($number->getIntegerPart(), '-') . str_pad($number->getFractionalPart(), $scale, '0');
+        $scaled = gmp_init($digits, 10);
+
+        return $number->isNegative() ? gmp_neg($scaled) : $scaled;
     }
 }
