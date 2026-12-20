@@ -44,6 +44,39 @@ non-supported value is passed a `\InvalidArgumentException` will be thrown.
 
 
 
+Unit prices with fractional minor units
+---------------------------------------
+
+A CHF amount in ``Money`` counts whole centimes. If a unit price includes
+fractions of a centime, keep it as a decimal string until you calculate
+the line total. Mixing different scales under the same currency code
+can silently give incorrect sums.
+
+This example uses PHP 8.4 or later with BCMath. It assumes a non-negative
+CHF price with at most three decimal places and a non-negative whole
+quantity, both supplied as strings. Three decimal places therefore keep
+the product exact. Convert the total to centimes and round once to the
+nearest integer, rounding an exact half up.
+
+.. code-block:: php
+
+    use Money\Money;
+
+    function lineTotal(string $price, string $quantity): Money
+    {
+        $chf = bcmul($price, $quantity, 3);
+        $centimes = bcmul($chf, '100', 1);
+        return Money::CHF(bcround($centimes, 0, \RoundingMode::HalfAwayFromZero));
+    }
+
+    lineTotal('1.234', '10')->getAmount(); // '1234' (CHF 12.34)
+    lineTotal('1.235', '3')->getAmount();  // '371'  (CHF 3.71)
+
+The second line totals CHF 3.705, exactly 370.5 centimes. Rounding each
+item first would give CHF 1.24 × 3 = CHF 3.72. Choose the rounding stage
+and mode required by your application. This example assumes no cash
+rounding and prescribes no tax or payment rules.
+
 Installation
 ------------
 
