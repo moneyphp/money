@@ -44,7 +44,7 @@ final class IntlMoneyParser implements MoneyParser
             $fallbackCurrency = new Currency($currency);
         }
 
-        $decimal         = (string) $decimal;
+        $decimal         = (string) Number::fromFloatWithAllDigits($decimal);
         $subunit         = $this->currencies->subunitFor($fallbackCurrency);
         $decimalPosition = strpos($decimal, '.');
 

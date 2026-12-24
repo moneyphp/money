@@ -87,6 +87,35 @@ final class NumberTest extends TestCase
     }
 
     /**
+     * @dataProvider floatExamples
+     * @test
+     */
+    public function itKeepsAllDigitsOfAFloatingPointValue(float $number, string $expected): void
+    {
+        self::assertSame($expected, (string) Number::fromFloatWithAllDigits($number));
+    }
+
+    /**
+     * @phpstan-return non-empty-list<array{float, non-empty-string}>
+     */
+    public static function floatExamples(): array
+    {
+        return [
+            [0.0, '0'],
+            [1.0, '1'],
+            [0.1, '0.1'],
+            [-0.1, '-0.1'],
+            [1000.005, '1000.005'],
+            [1234567890123.45, '1234567890123.45'],
+            [1.0E+15, '1000000000000000'],
+            [1.25E+22, '12500000000000000000000'],
+            [-1.25E+22, '-12500000000000000000000'],
+            [1.25E-7, '0.000000125'],
+            [-1.25E-7, '-0.000000125'],
+        ];
+    }
+
+    /**
      * @phpstan-return non-empty-list<array{
      *     numeric-string,
      *     bool,
