@@ -22,7 +22,6 @@ use function gmp_strval;
 use function gmp_sub;
 use function ltrim;
 use function str_pad;
-use function str_replace;
 use function strlen;
 use function substr;
 
@@ -79,39 +78,20 @@ final class GmpCalculator implements Calculator
         $multiplier = Number::fromString($multiplier);
 
         if ($multiplier->isDecimal()) {
-            $decimalPlaces  = strlen($multiplier->getFractionalPart());
-            $multiplierBase = $multiplier->getIntegerPart();
-            $negativeZero   = $multiplierBase === '-0';
+            $decimalPlaces = strlen($multiplier->getFractionalPart());
 
-            if ($negativeZero) {
-                $multiplierBase = '-';
-            }
+            // Base 10, as GMP reads a number with a leading zero as octal otherwise
+            $multiplierBase = gmp_init($multiplier->getIntegerPart() . $multiplier->getFractionalPart(), 10);
+            $result         = gmp_strval(gmp_mul(gmp_init($amount), $multiplierBase));
 
-            if ($multiplierBase) {
-                $multiplierBase .= $multiplier->getFractionalPart();
-            } else {
-                $multiplierBase = ltrim($multiplier->getFractionalPart(), '0');
-            }
-
-            $resultBase = gmp_strval(gmp_mul(gmp_init($amount), gmp_init($multiplierBase)));
-
-            if ($resultBase === '0') {
+            if ($result === '0') {
                 return '0';
             }
 
-            $result       = substr($resultBase, $decimalPlaces * -1);
-            $resultLength = strlen($result);
-            if ($decimalPlaces > $resultLength) {
-                return '0.' . str_pad('', $decimalPlaces - $resultLength, '0') . $result;
-            }
+            $sign   = $result[0] === '-' ? '-' : '';
+            $digits = str_pad(ltrim($result, '-'), $decimalPlaces + 1, '0', STR_PAD_LEFT);
 
-            $finalResult = substr($resultBase, 0, $decimalPlaces * -1) . '.' . $result;
-
-            if ($negativeZero) {
-                $finalResult = str_replace('-.', '-0.', $finalResult);
-            }
-
-            return $finalResult;
+            return $sign . substr($digits, 0, -$decimalPlaces) . '.' . substr($digits, -$decimalPlaces);
         }
 
         return gmp_strval(gmp_mul(gmp_init($amount), gmp_init((string) $multiplier)));
