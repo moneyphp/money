@@ -65,6 +65,17 @@ final class Number
         return self::fromString(sprintf('%.14F', $number));
     }
 
+    /**
+     * Keeps all the digits of the float. A cast to string would round it to the `precision` ini setting and
+     * use an exponent for large and small numbers, e.g. 1.0E+15.
+     */
+    public static function fromFloatWithAllDigits(float $number): self
+    {
+        $portions = explode('E', sprintf('%.*H', -1, $number), 2);
+
+        return self::fromString($portions[0])->base10(-(int) ($portions[1] ?? '0'));
+    }
+
     /** @phpstan-pure */
     public static function fromNumber(int|string $number): self
     {

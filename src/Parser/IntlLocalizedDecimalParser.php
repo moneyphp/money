@@ -40,7 +40,7 @@ final class IntlLocalizedDecimalParser implements MoneyParser
             throw new ParserException('Cannot parse ' . $money . ' to Money. ' . $this->formatter->getErrorMessage());
         }
 
-        $decimal         = (string) $decimal;
+        $decimal         = (string) Number::fromFloatWithAllDigits($decimal);
         $subunit         = $this->currencies->subunitFor($fallbackCurrency);
         $decimalPosition = strpos($decimal, '.');
 

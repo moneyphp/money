@@ -123,6 +123,41 @@ final class IntlMoneyParserTest extends TestCase
     }
 
     /**
+     * @phpstan-param non-empty-string $string
+     *
+     * @dataProvider largeAndSmallExamples
+     * @test
+     */
+    public function itKeepsAllDigitsOfLargeAndSmallNumbers(string $string, string $expected): void
+    {
+        $formatter = new NumberFormatter('en_US', NumberFormatter::CURRENCY);
+        $formatter->setPattern('¤#,##0.00;-¤#,##0.00');
+
+        $parser = new IntlMoneyParser($formatter, new ISOCurrencies());
+
+        self::assertSame($expected, $parser->parse($string)->getAmount());
+    }
+
+    /**
+     * @phpstan-return non-empty-list<array{non-empty-string, non-empty-string}>
+     */
+    public static function largeAndSmallExamples(): array
+    {
+        return [
+            ['$1,234,567,890,123.45', '123456789012345'],
+            ['-$1,234,567,890,123.45', '-123456789012345'],
+            ['$9,999,999,999,999.99', '999999999999999'],
+            // From here on PHP casts the float to a string with an exponent.
+            ['$100,000,000,000,000', '10000000000000000'],
+            ['-$100,000,000,000,000', '-10000000000000000'],
+            ['$1,000,000,000,000,000,000', '100000000000000000000'],
+            ['$1,250,000,000,000,000,000', '125000000000000000000'],
+            ['$0.00001', '0'],
+            ['$0.00006', '0'],
+        ];
+    }
+
+    /**
      * TODO: investigate why this test fails with segmentation fault.
      *
      * @group segmentation
