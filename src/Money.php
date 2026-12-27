@@ -72,7 +72,9 @@ final class Money implements JsonSerializable
      */
     public function __construct(int|string $amount, private readonly Currency $currency)
     {
-        if (filter_var($amount, FILTER_VALIDATE_INT) === false) {
+        $integer = filter_var($amount, FILTER_VALIDATE_INT);
+
+        if ($integer === false) {
             $numberFromString = Number::fromString((string) $amount);
             if (! $numberFromString->isInteger()) {
                 throw new InvalidArgumentException('Amount must be an integer(ish) value');
@@ -83,7 +85,9 @@ final class Money implements JsonSerializable
             return;
         }
 
-        $this->amount = (string) $amount;
+        // the validated integer is used rather than the input, because the filter also accepts
+        // a plus sign and surrounding whitespace, which must not end up in the amount
+        $this->amount = (string) $integer;
     }
 
     /**

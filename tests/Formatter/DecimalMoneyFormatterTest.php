@@ -35,6 +35,18 @@ final class DecimalMoneyFormatterTest extends TestCase
         self::assertSame($result, $moneyFormatter->format($money));
     }
 
+    /** @test */
+    public function itFormatsMoneyCreatedWithPlusSign(): void
+    {
+        $currencies = $this->createMock(Currencies::class);
+        $currencies->method('subunitFor')->willReturn(2);
+
+        $moneyFormatter = new DecimalMoneyFormatter($currencies);
+
+        self::assertSame('0.05', $moneyFormatter->format(new Money('+5', new Currency('USD'))));
+        self::assertSame('5.00', $moneyFormatter->format(new Money('+500', new Currency('USD'))));
+    }
+
     /**
      * @phpstan-return non-empty-list<array{
      *     int,
