@@ -429,6 +429,32 @@ final class MoneyTest extends TestCase
         self::assertEquals(Money::EUR($expected), Money::EUR($amount)->roundToUnit($unit, $roundingMode));
     }
 
+    /**
+     * @phpstan-param numeric-string $amount
+     * @phpstan-param numeric-string $expected
+     *
+     * @dataProvider plusSignExamples
+     * @test
+     */
+    public function itDoesNotKeepThePlusSignOfTheAmount(string $amount, string $expected): void
+    {
+        $money = new Money($amount, new Currency(self::CURRENCY));
+
+        self::assertSame($expected, $money->getAmount());
+        self::assertSame($expected, $money->absolute()->getAmount());
+        self::assertSame(['amount' => $expected, 'currency' => self::CURRENCY], $money->jsonSerialize());
+    }
+
+    /** @phpstan-return non-empty-list<array{numeric-string, numeric-string}> */
+    public static function plusSignExamples(): array
+    {
+        return [
+            ['+5', '5'],
+            ['+500', '500'],
+            ['+0', '0'],
+        ];
+    }
+
     /** @test */
     public function itThrowsWithDecimal(): void
     {
