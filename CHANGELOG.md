@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- `CachedCurrencies` skipping currencies when iterating over `AggregateCurrencies`
+
 
 ## [4.10.1] - 2026-12-16
 

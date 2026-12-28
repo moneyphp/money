@@ -61,7 +61,8 @@ final class CachedCurrencies implements Currencies
     public function getIterator(): Traversable
     {
         return new CallbackFilterIterator(
-            new ArrayIterator(iterator_to_array($this->currencies->getIterator())),
+            // Aggregated iterators repeat keys, so they must not be preserved
+            new ArrayIterator(iterator_to_array($this->currencies->getIterator(), false)),
             function (Currency $currency): bool {
                 $item = $this->pool->getItem('currency|availability|' . $currency->getCode());
                 $item->set(true);

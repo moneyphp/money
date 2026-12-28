@@ -6,7 +6,9 @@ namespace Tests\Money\Currencies;
 
 use ArrayIterator;
 use Money\Currencies;
+use Money\Currencies\AggregateCurrencies;
 use Money\Currencies\CachedCurrencies;
+use Money\Currencies\CurrencyList;
 use Money\Currency;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemInterface;
@@ -120,6 +122,27 @@ final class CachedCurrenciesTest extends TestCase
                 new Currency('USD'),
             ],
             iterator_to_array(new CachedCurrencies($wrappedCurrencies, $cache))
+        );
+    }
+
+    /** @test */
+    public function it_iterates_all_currencies_of_an_aggregate(): void
+    {
+        $cache = $this->createMock(CacheItemPoolInterface::class);
+        $cache->method('getItem')
+            ->willReturn($this->createMock(CacheItemInterface::class));
+
+        $currencies = new AggregateCurrencies([
+            new CurrencyList(['EUR' => 2]),
+            new CurrencyList(['USD' => 2]),
+        ]);
+
+        self::assertEquals(
+            [
+                new Currency('EUR'),
+                new Currency('USD'),
+            ],
+            iterator_to_array(new CachedCurrencies($currencies, $cache), false)
         );
     }
 
