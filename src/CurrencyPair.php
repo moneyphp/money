@@ -40,7 +40,7 @@ final class CurrencyPair implements JsonSerializable
     {
         $currency = '([A-Z]{2,3})';
         $ratio    = '([0-9]*\.?[0-9]+)'; // @see http://www.regular-expressions.info/floatingpoint.html
-        $pattern  = '#' . $currency . '/' . $currency . ' ' . $ratio . '#';
+        $pattern  = '#\A' . $currency . '/' . $currency . ' ' . $ratio . '\z#';
 
         $matches = [];
 
