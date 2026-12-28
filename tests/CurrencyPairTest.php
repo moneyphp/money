@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Money;
 
+use InvalidArgumentException;
 use Money\Currency;
 use Money\CurrencyPair;
 use PHPUnit\Framework\TestCase;
@@ -75,5 +76,27 @@ final class CurrencyPairTest extends TestCase
         self::assertEquals('EUR', $pair->getBaseCurrency()->getCode());
         self::assertEquals('USD', $pair->getCounterCurrency()->getCode());
         self::assertEquals('1.2500', $pair->getConversionRatio());
+    }
+
+    /**
+     * @test
+     * @dataProvider invalidIsoStrings
+     */
+    public function itRejectsIsoStringsWithExtraCharacters(string $iso): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        CurrencyPair::createFromIso($iso);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidIsoStrings(): iterable
+    {
+        yield 'leading characters' => ['xEUR/USD 1.2500'];
+        yield 'four-letter base currency' => ['EURO/USD 1.2500'];
+        yield 'trailing characters' => ['EUR/USD 1.2500garbage'];
+        yield 'second decimal point' => ['EUR/USD 1.25.5'];
+        yield 'exponent notation' => ['EUR/USD 1e3'];
+        yield 'trailing newline' => ["EUR/USD 1.2500\n"];
     }
 }
