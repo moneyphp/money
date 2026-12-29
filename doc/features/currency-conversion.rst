@@ -131,6 +131,29 @@ Then conversion is quite simple:
 
 .. _Exchanger: https://github.com/florianv/exchanger
 
+For example, with the `UniRate API`_ service that ships with Exchanger (2.10 and later; it needs a free
+API key and a PSR-18 HTTP client such as ``symfony/http-client``):
+
+.. code:: php
+
+    use Exchanger\Exchanger;
+    use Exchanger\Service\UniRateApi;
+    use Money\Converter;
+    use Money\Currencies\ISOCurrencies;
+    use Money\Currency;
+    use Money\Exchange\ExchangerExchange;
+    use Money\Money;
+
+    $service   = new UniRateApi(null, null, ['api_key' => getenv('UNIRATE_API_KEY')]);
+    $exchange  = new ExchangerExchange(new Exchanger($service));
+    $converter = new Converter(new ISOCurrencies(), $exchange);
+
+    $usd = $converter->convert(Money::EUR(100), new Currency('USD'));
+
+Any other Exchanger service is set up the same way.
+
+.. _UniRate API: https://unirateapi.com
+
 
 CurrencyPair
 ------------
