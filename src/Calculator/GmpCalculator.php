@@ -11,6 +11,7 @@ use Money\Exception\InvalidArgumentException;
 use Money\Money;
 use Money\Number;
 
+use function gmp_abs;
 use function gmp_add;
 use function gmp_cmp;
 use function gmp_div_q;
@@ -25,7 +26,6 @@ use function gmp_sub;
 use function ltrim;
 use function max;
 use function str_pad;
-use function str_replace;
 use function strlen;
 use function substr;
 
@@ -71,39 +71,20 @@ final class GmpCalculator implements Calculator
         $multiplier = Number::fromString($multiplier);
 
         if ($multiplier->isDecimal()) {
-            $decimalPlaces  = strlen($multiplier->getFractionalPart());
-            $multiplierBase = $multiplier->getIntegerPart();
-            $negativeZero   = $multiplierBase === '-0';
+            $decimalPlaces = strlen($multiplier->getFractionalPart());
 
-            if ($negativeZero) {
-                $multiplierBase = '-';
-            }
+            // Base 10, because a leading zero means octal otherwise
+            $multiplierBase = gmp_init($multiplier->getIntegerPart() . $multiplier->getFractionalPart(), 10);
+            $resultBase     = gmp_mul(gmp_init($amount), $multiplierBase);
 
-            if ($multiplierBase) {
-                $multiplierBase .= $multiplier->getFractionalPart();
-            } else {
-                $multiplierBase = ltrim($multiplier->getFractionalPart(), '0');
-            }
-
-            $resultBase = gmp_strval(gmp_mul(gmp_init($amount), gmp_init($multiplierBase)));
-
-            if ($resultBase === '0') {
+            if (gmp_sign($resultBase) === 0) {
                 return '0';
             }
 
-            $result       = substr($resultBase, $decimalPlaces * -1);
-            $resultLength = strlen($result);
-            if ($decimalPlaces > $resultLength) {
-                return '0.' . str_pad('', $decimalPlaces - $resultLength, '0') . $result;
-            }
+            $sign   = gmp_sign($resultBase) < 0 ? '-' : '';
+            $digits = str_pad(gmp_strval(gmp_abs($resultBase)), $decimalPlaces + 1, '0', STR_PAD_LEFT);
 
-            $finalResult = substr($resultBase, 0, $decimalPlaces * -1) . '.' . $result;
-
-            if ($negativeZero) {
-                $finalResult = str_replace('-.', '-0.', $finalResult);
-            }
-
-            return $finalResult;
+            return $sign . substr($digits, 0, -$decimalPlaces) . '.' . substr($digits, -$decimalPlaces);
         }
 
         return gmp_strval(gmp_mul(gmp_init($amount), gmp_init((string) $multiplier)));
@@ -120,18 +101,9 @@ final class GmpCalculator implements Calculator
 
         if ($divisor->isDecimal()) {
             $decimalPlaces = strlen($divisor->getFractionalPart());
-            $divisorBase   = $divisor->getIntegerPart();
-            $negativeZero  = $divisorBase === '-0';
-
-            if ($negativeZero) {
-                $divisorBase = '-';
-            }
-
-            if ($divisor->getIntegerPart()) {
-                $divisor = new Number($divisorBase . $divisor->getFractionalPart());
-            } else {
-                $divisor = new Number(ltrim($divisor->getFractionalPart(), '0'));
-            }
+            $divisor       = new Number(
+                gmp_strval(gmp_init($divisor->getIntegerPart() . $divisor->getFractionalPart(), 10))
+            );
 
             $amount = gmp_strval(gmp_mul(gmp_init($amount), gmp_init('1' . str_pad('', $decimalPlaces, '0'))));
         }
