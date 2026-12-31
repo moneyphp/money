@@ -244,6 +244,13 @@ abstract class CalculatorTestCase extends TestCase
     }
 
     /** @test */
+    public function itDividesByADecimalStringWithTrailingZeros(): void
+    {
+        self::assertEqualNumber('25', $this->getCalculator()::divide('100', '4.00'));
+        self::assertEqualNumber('1000', $this->getCalculator()::divide('90', '0.090'));
+    }
+
+    /** @test */
     public function itRefusesToDivideByZero(): void
     {
         $calculator = $this->getCalculator();
@@ -336,6 +343,12 @@ abstract class CalculatorTestCase extends TestCase
             ['1', -0.99, '-0.99'],
             ['1', -1.99, '-1.99'],
             ['-1', -1.99, '1.99'],
+            ['84264', -0.0436, '-3673.9104'],
+            ['100', -0.08, '-8'],
+            ['1', -0.05, '-0.05'],
+            ['-1', 0.05, '-0.05'],
+            ['-3', 0.0029, '-0.0087'],
+            ['-1', -0.05, '0.05'],
         ];
     }
 
@@ -363,6 +376,13 @@ abstract class CalculatorTestCase extends TestCase
             ['1', -0.99, '-1.0101010101'],
             ['-1', -0.99, '1.0101010101'],
             ['-1', -1.99, '0.5025125628'],
+            ['-3', 4, '-0.75'],
+            ['3', -4.0, '-0.75'],
+            ['-1', 8.7, '-0.1149425287'],
+            ['52', -59.4168, '-0.8751733516'],
+            ['100', -0.05, '-2000'],
+            ['1', -0.01, '-100'],
+            ['-9', -0.007, '1285.7142857142'],
         ];
     }
 
@@ -456,6 +476,12 @@ abstract class CalculatorTestCase extends TestCase
             ['0.0005', '1'],
             ['0.000000000000000000000000005', '1'],
             ['-1000', '1000', -1],
+            ['0.12', '0.9'],
+            ['0.05', '0.5'],
+            ['0.09', '0.1'],
+            ['-1.5', '-1.2'],
+            ['-0.5', '0'],
+            ['-0.5', '0.5'],
             // Slightly above PHP_INT_MAX on 64 bit systems
             ['9223372036854775808', '9223372036854775809', -1],
         ];
@@ -473,6 +499,8 @@ abstract class CalculatorTestCase extends TestCase
             [1, 1],
             ['1', '1'],
             ['-1000', '-1000'],
+            ['4.00', '4'],
+            ['0.50', '0.5'],
         ];
     }
 

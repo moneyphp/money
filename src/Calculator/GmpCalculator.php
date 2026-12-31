@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Money\Calculator;
 
+use GMP;
 use InvalidArgumentException as CoreInvalidArgumentException;
 use Money\Calculator;
 use Money\Exception\InvalidArgumentException;
 use Money\Money;
 use Money\Number;
 
+use function gmp_abs;
 use function gmp_add;
 use function gmp_cmp;
 use function gmp_div_q;
@@ -18,11 +20,12 @@ use function gmp_init;
 use function gmp_mod;
 use function gmp_mul;
 use function gmp_neg;
+use function gmp_sign;
 use function gmp_strval;
 use function gmp_sub;
 use function ltrim;
+use function max;
 use function str_pad;
-use function str_replace;
 use function strlen;
 use function substr;
 
@@ -43,22 +46,11 @@ final class GmpCalculator implements Calculator
     /** @phpstan-pure */
     public static function compare(string $a, string $b): int
     {
-        $aNum = Number::fromString($a);
-        $bNum = Number::fromString($b);
+        $aNum  = Number::fromString($a);
+        $bNum  = Number::fromString($b);
+        $scale = max(strlen($aNum->getFractionalPart()), strlen($bNum->getFractionalPart()));
 
-        if ($aNum->isDecimal() || $bNum->isDecimal()) {
-            $integersCompared = gmp_cmp($aNum->getIntegerPart(), $bNum->getIntegerPart());
-            if ($integersCompared !== 0) {
-                return $integersCompared;
-            }
-
-            $aNumFractional = $aNum->getFractionalPart() === '' ? '0' : $aNum->getFractionalPart();
-            $bNumFractional = $bNum->getFractionalPart() === '' ? '0' : $bNum->getFractionalPart();
-
-            return gmp_cmp($aNumFractional, $bNumFractional);
-        }
-
-        return gmp_cmp($a, $b);
+        return gmp_cmp(self::scaledInteger($aNum, $scale), self::scaledInteger($bNum, $scale));
     }
 
     /** @phpstan-pure */
@@ -79,39 +71,20 @@ final class GmpCalculator implements Calculator
         $multiplier = Number::fromString($multiplier);
 
         if ($multiplier->isDecimal()) {
-            $decimalPlaces  = strlen($multiplier->getFractionalPart());
-            $multiplierBase = $multiplier->getIntegerPart();
-            $negativeZero   = $multiplierBase === '-0';
+            $decimalPlaces = strlen($multiplier->getFractionalPart());
 
-            if ($negativeZero) {
-                $multiplierBase = '-';
-            }
+            // Base 10, because a leading zero means octal otherwise
+            $multiplierBase = gmp_init($multiplier->getIntegerPart() . $multiplier->getFractionalPart(), 10);
+            $resultBase     = gmp_mul(gmp_init($amount), $multiplierBase);
 
-            if ($multiplierBase) {
-                $multiplierBase .= $multiplier->getFractionalPart();
-            } else {
-                $multiplierBase = ltrim($multiplier->getFractionalPart(), '0');
-            }
-
-            $resultBase = gmp_strval(gmp_mul(gmp_init($amount), gmp_init($multiplierBase)));
-
-            if ($resultBase === '0') {
+            if (gmp_sign($resultBase) === 0) {
                 return '0';
             }
 
-            $result       = substr($resultBase, $decimalPlaces * -1);
-            $resultLength = strlen($result);
-            if ($decimalPlaces > $resultLength) {
-                return '0.' . str_pad('', $decimalPlaces - $resultLength, '0') . $result;
-            }
+            $sign   = gmp_sign($resultBase) < 0 ? '-' : '';
+            $digits = str_pad(gmp_strval(gmp_abs($resultBase)), $decimalPlaces + 1, '0', STR_PAD_LEFT);
 
-            $finalResult = substr($resultBase, 0, $decimalPlaces * -1) . '.' . $result;
-
-            if ($negativeZero) {
-                $finalResult = str_replace('-.', '-0.', $finalResult);
-            }
-
-            return $finalResult;
+            return $sign . substr($digits, 0, -$decimalPlaces) . '.' . substr($digits, -$decimalPlaces);
         }
 
         return gmp_strval(gmp_mul(gmp_init($amount), gmp_init((string) $multiplier)));
@@ -128,18 +101,9 @@ final class GmpCalculator implements Calculator
 
         if ($divisor->isDecimal()) {
             $decimalPlaces = strlen($divisor->getFractionalPart());
-            $divisorBase   = $divisor->getIntegerPart();
-            $negativeZero  = $divisorBase === '-0';
-
-            if ($negativeZero) {
-                $divisorBase = '-';
-            }
-
-            if ($divisor->getIntegerPart()) {
-                $divisor = new Number($divisorBase . $divisor->getFractionalPart());
-            } else {
-                $divisor = new Number(ltrim($divisor->getFractionalPart(), '0'));
-            }
+            $divisor       = new Number(
+                gmp_strval(gmp_init($divisor->getIntegerPart() . $divisor->getFractionalPart(), 10))
+            );
 
             $amount = gmp_strval(gmp_mul(gmp_init($amount), gmp_init('1' . str_pad('', $decimalPlaces, '0'))));
         }
@@ -148,6 +112,13 @@ final class GmpCalculator implements Calculator
 
         if (gmp_cmp($remainder, '0') === 0) {
             return gmp_strval($integer);
+        }
+
+        $quotient = gmp_strval($integer);
+
+        // A quotient between -1 and 0 has an integer part of 0, which carries no sign
+        if ($quotient === '0' && gmp_sign($remainder) !== gmp_sign(gmp_init((string) $divisor))) {
+            $quotient = '-0';
         }
 
         $divisionOfRemainder = gmp_strval(
@@ -162,7 +133,7 @@ final class GmpCalculator implements Calculator
             $divisionOfRemainder = substr($divisionOfRemainder, 1);
         }
 
-        return gmp_strval($integer) . '.' . str_pad($divisionOfRemainder, self::SCALE, '0', STR_PAD_LEFT);
+        return $quotient . '.' . str_pad($divisionOfRemainder, self::SCALE, '0', STR_PAD_LEFT);
     }
 
     /** @phpstan-pure */
@@ -329,5 +300,18 @@ final class GmpCalculator implements Calculator
         }
 
         return gmp_strval($remainder);
+    }
+
+    /**
+     * The number times 10^$scale, so numbers with different fractional parts compare as integers.
+     *
+     * @phpstan-pure
+     */
+    private static function scaledInteger(Number $number, int $scale): GMP
+    {
+        $digits = ltrim($number->getIntegerPart(), '-') . str_pad($number->getFractionalPart(), $scale, '0');
+        $scaled = gmp_init($digits, 10);
+
+        return $number->isNegative() ? gmp_neg($scaled) : $scaled;
     }
 }
